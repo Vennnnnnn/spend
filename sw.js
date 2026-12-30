@@ -1,53 +1,67 @@
-const CACHE = "spend-v3";
+const CACHE = "spend-v4";
 
 const FILES = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+
+      await cache.addAll(FILES.map((file) => new Request(file, {cache: "reload"})));
+
+      await self.skipWaiting();
+    })(),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("spend-") && key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(keys.filter((key) => key.startsWith("spend-") && key !== CACHE).map((key) => caches.delete(key)));
+
+      await self.clients.claim();
+    })(),
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  const url = new URL(request.url);
 
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) {
+    return;
+  }
 
   event.respondWith(
-    fetch(request)
-      .then((response) => {
+    (async () => {
+      const cache = await caches.open(CACHE);
+
+      const cacheKey = request.mode === "navigate" ? new URL("./index.html", self.registration.scope).href : request;
+
+      try {
+        const response = await fetch(request, {
+          cache: "no-store",
+        });
+
         if (response.ok) {
-          const copy = response.clone();
+          try {
+            await cache.put(cacheKey, response.clone());
+          } catch (error) {
+            console.warn("Cache update failed", error);
+          }
 
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+          return response;
         }
 
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
+        const cached = await cache.match(cacheKey);
+        return cached || response;
+      } catch (error) {
+        const cached = await cache.match(cacheKey);
 
-        if (cached) return cached;
-
-        if (request.mode === "navigate") {
-          const fallback = await caches.match("./index.html");
-
-          if (fallback) return fallback;
-        }
-
-        return Response.error();
-      }),
+        return cached || Response.error();
+      }
+    })(),
   );
 });

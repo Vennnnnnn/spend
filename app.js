@@ -802,6 +802,14 @@ function settings() {
     "backup",
     "Data &amp; backup",
     `
+                <button class="backup" data-action="refresh-app">
+                ↻ Refresh app
+            </button>
+
+            <p class="muted">
+                Load the latest version without deleting saved records.
+            </p>
+
             <button class="backup" data-action="xlsx">
                 Export Excel (.xlsx)
             </button>
@@ -1247,6 +1255,30 @@ function validate(d) {
 // Event handling
 // ==============================
 
+async function refreshApp() {
+  if (!navigator.onLine) {
+    alert("Connect to the internet first.");
+    return;
+  }
+
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+
+      if (registration) {
+        await registration.update();
+      }
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("refresh", Date.now());
+
+    window.location.replace(url.href);
+  } catch (error) {
+    alert("Unable to refresh. Please try again.");
+  }
+}
+
 let busy = false;
 
 async function task(fn) {
@@ -1390,6 +1422,9 @@ document.addEventListener("click", (e) => {
       await change((d) => {
         d[type] = d[type].filter((x) => x.id !== id);
       });
+    } else if (a === "refresh-app") {
+      await refreshApp();
+      return;
     } else if (a === "json") {
       download(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}), `spend-backup-${day(Date.now())}.json`);
     } else if (a === "xlsx") {
@@ -1533,9 +1568,13 @@ document.addEventListener("change", (e) => {
     render();
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {
-        notice("Offline installation unavailable; local data still works.");
-      });
+      navigator.serviceWorker
+        .register("./sw.js", {
+          updateViaCache: "none",
+        })
+        .catch(() => {
+          notice("Offline installation unavailable; local data still works.");
+        });
     }
   } catch (e) {
     if ($("#screen")) {

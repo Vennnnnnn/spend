@@ -1584,3 +1584,14 @@ document.addEventListener("change", (e) => {
     console.error(e);
   }
 })();
+
+document.addEventListener("input", e => {
+      if (e.target.id !== "amount") return;
+
+          const digits = e.target.value.replace(/\D/g, "");
+
+              e.target.value = (Number(digits) / 100).toFixed(2);
+
+                  amount = e.target.value;
+                  });
+})

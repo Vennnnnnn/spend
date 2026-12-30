@@ -332,11 +332,10 @@ function record() {
             <input
                 class="amount"
                 id="amount"
-                type="number"
-                inputmode="decimal"
-                step="0.01"
-                min="${mode === "expense" ? "0.01" : "0"}"
-                max="999999999"
+type="text"
+inputmode="numeric"
+autocomplete="off"
+maxlength="12"
                 required
                 placeholder="0.00"
                 value="${esc(amount)}">
@@ -766,18 +765,6 @@ function settings() {
                             data-id="${x.id}">
                             <span></span>
                         </button>
-
-                        ${
-                          used(type, x.id)
-                            ? ""
-                            : `
-                            <button
-                                class="reveal-button"
-                                data-action="reveal-option">
-                                ⋯
-                            </button>
-                        `
-                        }
                     </div>
                 </div>
             </div>
@@ -1515,6 +1502,18 @@ document.addEventListener("submit", (e) => {
   });
 });
 
+document.addEventListener('input', e => {
+      if (e.target.id !== 'amount') return;
+
+          const digits = e.target.value.replace(/\D/g, '');
+
+              const cents = Number(digits);
+
+                  e.target.value = (cents / 100).toFixed(2);
+
+                      amount = e.target.value;
+                      });
+                      
 // ==============================
 // Date selection and restore
 // ==============================

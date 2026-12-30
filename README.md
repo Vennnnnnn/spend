@@ -1,4 +1,5 @@
-# spend. — Personal expense tracker
+# spend. Personal expense tracker
+Try it now --> https://vennnnnnn.github.io/spend/
 
 No dependencies, accounts, backend, or paid services. All records stay in IndexedDB on the device/browser used. Export JSON backups regularly; CSV and Excel exports are for viewing, not restoring. Restoring JSON replaces current data. Changing hosting URL or browser creates a separate database.
 

@@ -67,6 +67,7 @@ let cat = "";
 let pay = "";
 let amount = "";
 let mileage = "";
+let expenseNote = "";
 
 // ==============================
 // IndexedDB
@@ -126,11 +127,13 @@ function reset() {
   edit = null;
   amount = "";
   mileage = "";
+  expenseNote = "";
 }
 
 function capture() {
   if ($("#amount")) amount = $("#amount").value;
   if ($("#mileage")) mileage = $("#mileage").value;
+  if ($("#expenseNote")) expenseNote = $("#expenseNote").value;
 }
 
 // ==============================
@@ -237,6 +240,13 @@ function expenseRow(r, full = false) {
                     ${esc(optionName("categories", r.cat))}
                 </strong>
                 • ${esc(optionName("payments", r.pay))}
+                ${
+                  r.note
+                    ? ` • 
+                    ${esc(r.note)}
+                `
+                    : ""
+                }
 
                 ${
                   full
@@ -370,6 +380,14 @@ function record() {
 
                 <label>Paid with</label>
                 ${chips("payments", pay)}
+
+                <label for="expenseNote">Note (optional)</label>
+                <input
+                    id="expenseNote"
+                    type="text"
+                    maxlength="250"
+                    placeholder="Add a note..."
+                    value="${esc(expenseNote)}">
 
             `
                 : `
@@ -938,9 +956,9 @@ function download(blob, file) {
 function tables() {
   return {
     Expenses: [
-      ["Date", "Time", "Amount (RM)", "Category", "Payment Method", "Mileage (km)"],
+      ["Date", "Time", "Amount (RM)", "Category", "Payment Method", "Mileage (km)", "Note"],
 
-      ...sorted(data.expenses).map((r) => [day(r.ts), new Date(r.ts).toLocaleTimeString("en-GB"), r.cents / 100, optionName("categories", r.cat), optionName("payments", r.pay), r.mileage ?? ""]),
+      ...sorted(data.expenses).map((r) => [day(r.ts), new Date(r.ts).toLocaleTimeString("en-GB"), r.cents / 100, optionName("categories", r.cat), optionName("payments", r.pay), r.mileage ?? "", r.note ?? ""]),
     ],
 
     "TNG Balance": [["Date", "Time", "Balance (RM)"], ...sorted(data.balances).map((r) => [day(r.ts), new Date(r.ts).toLocaleTimeString("en-GB"), r.cents / 100])],
@@ -1309,6 +1327,7 @@ document.addEventListener("click", (e) => {
         cat = r.cat;
         pay = r.pay;
         mileage = r.mileage ?? "";
+        expenseNote = r.note ?? "";
       }
 
       tab = "record";
@@ -1427,6 +1446,7 @@ document.addEventListener("submit", (e) => {
         Object.assign(r, {
           cat,
           pay,
+          note: expenseNote.trim(),
           mileage: cat === "petrol" ? Number(mileage) : null,
         });
       }
